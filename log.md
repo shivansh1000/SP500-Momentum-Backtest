@@ -32,7 +32,7 @@ Status: PASS
 Implication: Capital IQ works for delisted prices. Delisting rule must end at last exchange price / index exit, not the OTC tail. Use SPCIQ KEY as identifier, not ticker.
 
 **9 Dec | Check 3: Acquired name (Bear Stearns or Twitter)**
-Moved to Sat 12 Dec.
+Closed 19 Dec: not needed. CRSP uses PERMNO (no ticker reuse) and handles delisting returns (flag DE).
 
 **9 Dec | Check 4: Total return vs price only**
 Prediction: 1.345-1.51 for JNJ, 1.087 for Lehman
@@ -40,9 +40,10 @@ Result: Capital IQ Total Return matches theory for JNJ (ratio 1.339 vs predicted
 Hypothesis: TR is incomplete for delisted names.
 Status: PASS for live names, OPEN for delisted.
 Action: 16 Dec spot-check of ~15 names.
+Closed 19 Dec: not needed. CRSP uses PERMNO (no ticker reuse) and handles delisting returns (flag DE).
 
 **Check 5: Ticker reuse ("T", pre/post 2005)**
-Moved to Sat 12 Dec.
+Closed 19 Dec: not needed. CRSP uses PERMNO (no ticker reuse) and handles delisting returns (flag DE).
 
 **9 Dec | DECISION: Membership source**
 Decision: Wikipedia S&P 500 changes table = default membership source. Upgrade to CRSP/WRDS if a working WRDS login is confirmed and S&P 500 constituents can be pulled, before building on the membership list.
@@ -89,7 +90,7 @@ Result: mbrenddt = 2008-09-16 (day after bankruptcy filing)
 Status: PASS
 
 **16 Dec | OPEN QUESTION: dual share classes**
-Some companies have two share classes in the index (e.g. Alphabet GOOGL/GOOG), each with its own PERMNO. One company could enter the top decile twice. Decide on signal day (19 Dec).
+Some companies have two share classes in the index (e.g. Alphabet GOOGL/GOOG), each with its own PERMNO. One company could enter the top decile twice. Decide on signal day (20 Dec).
 
 **16 Dec | Bugs hit (learning notes)**
 - Labels vs values: df.columns is the header row, not the data
@@ -103,14 +104,68 @@ Some companies have two share classes in the index (e.g. Alphabet GOOGL/GOOG), e
 - .head(1) returns a labelled mini-column; .iloc[0] returns just the value
 - VS Code inline suggestions + Copilot turned off for this project
 
-**16 Dec | Not done (carried to 17 Dec):** CRSP vs Capital IQ prices decision, price pull, collapse to stints, .gitignore, first commit.
+**16 Dec | Not done (carried to 17 Dec):** CRSP vs Capital IQ prices decision, price pull, collapse to stints, .gitignore, first commit. -> done 19 Dec
+
+## 19 Dec 2026: catch-up blocks 1 + 2 (prices + pipeline)
+
+**19 Dec | DECISION: Price source**
+Decision: CRSP Monthly Stock File, Annual Update (Stock - Version 2, CIZ). Variable: mthret (total return incl. dividends).
+Reason: same PERMNO as membership (no ID mapping); dividends included; delisting returns compounded into mthret (flag DE).
+Access notes: Monthly Update and Quarterly Update versions + Legacy (SIZ) = "Not Subscribed" via SMU. Annual Update = subscribed (data through Dec 2025).
+Capital IQ = cross-check only.
+Status: DECISION
+
+**19 Dec | PERMNO list**
+Prediction: ~600 (then revised via Fermi estimate: 500 + 22 yrs x ~22 swaps = ~1,000)
+Result: 996 unique PERMNOs. Saved to data/permnos.txt (02_permnos.py).
+Status: PASS
+
+**19 Dec | Returns pull + check (04_returns.py)**
+Prediction: ~200K rows (996 stocks x 264 months max, fewer since not all existed all 22 yrs)
+Result: 190,448 rows | dates 2004-01-30 to 2025-12-31 (month-end trading days)
+Lehman (PERMNO 80599): last row 2008-09-30, MthRet -0.9968 (-99.7%), flag DE. June 2008 = -46%.
+Duplicates: 711 PERMNO-months duplicated. Cause: multiple distributions in one month (e.g. MSFT Nov 2004 special dividend, Dec 2012 early dividends). All 711 have identical returns (checked with MthRet in subset) -> dropped, kept one.
+Clean file: 189,737 rows -> data/crsp_monthly_clean.csv
+Status: PASS
+Implication: survivorship bias handled at source (bankruptcy loss captured, unlike Capital IQ check on 9 Dec).
+
+**19 Dec | Turnover check (03_turnover.py)**
+Prediction: ~22 additions/yr; stints ~1,200 (guess)
+Result: 1,018 stints / 996 PERMNOs = 22 rejoins. Additions per year 2005-2025: mean 23.8, range 16-39. Spikes 2006-08 and 2015-17.
+Stints saved: data/sp500_stints.csv (permno, ticker, mbrstartdt, mbrenddt), 1,018 rows.
+Status: PASS
+Implication: index churned fastest around 2008 (momentum crash period) -> context for "where it fails".
+
+**19 Dec | MILESTONE: data pipeline (1 day late)**
+.gitignore created (data/). git status confirmed data/ ignored.
+First commit: f1ef7fb, 9 files ("Data pipeline: CRSP membership, monthly returns, checks").
+Not yet pushed to GitHub.
+
+**OPEN QUESTIONS (for signal day)**
+- Dual share classes (e.g. GOOGL/GOOG): one company could enter the top decile twice.
+- MthRetFlg values GP / MP / NS / NT: missing or unreliable returns. Rule needed for stocks with gaps in the 12-1 window.
+- Date matching: returns use month-end trading days; match membership and returns on year + month, not exact date.
+- Column names differ: PERMNO (returns) vs permno (membership).
+
+**19 Dec | Bugs hit (learning notes)**
+- Comma vs +: f.write(a, b) passes 2 things; a + b glues text into 1.
+- Positional args: drop_duplicates('a', 'b') put 'b' in the keep slot. Use a list + named argument: subset=['a', 'b'].
+- A mask goes INSIDE df[ ] to pick rows; sorting the mask itself just reshuffles True/False.
+- duplicated() = True/False per row; .sum() counts Trues (True = 1). drop_duplicates() = table with repeats removed.
+- pd.something = pandas toolbox (read_csv, to_datetime); df.something = what the table does (head, drop_duplicates).
+- Several columns: df[['a', 'b', 'c']] (outer = pick, inner = list).
+- Each script starts with empty memory; files on disk only change when you write to them.
+- Column names must match exactly (permno vs permnos vs PERMNO).
+- with open(path, 'w') writes text only: str(x) + '\n'. to_csv does the same for whole tables.
+- .copy() after cutting a table out of a bigger one avoids the "copy of a slice" warning.
+- Make code prove its result: e.g. 190,448 - 711 - 189,737 = 0.
 
 ---
 
 ## Open actions
-- [x] Thu 10 Dec: register WRDS account via SMU library page
-- [x] Pull CRSP membership + validate (~500 at 3 dates, Lehman exit Sept 2008)
-- [ ] 17 Dec block 1: decide CRSP vs Capital IQ for prices; pull monthly returns
-- [ ] 17 Dec block 2: collapse membership to stints; write .gitignore (Ava reviews); first commit
-- [ ] Add missing sections to spec
-- [x] Decide membership source and log it as a DECISION
+- [x] Prices decision + pull monthly returns
+- [x] Collapse to stints; .gitignore; first commit
+- [ ] Push repo to GitHub (create repo, rename master -> main)
+- [ ] Sun 20: 12-1 signal (decide dual-class + missing-return rules first)
+- [ ] Add missing sections to spec (data section now = CRSP)
+

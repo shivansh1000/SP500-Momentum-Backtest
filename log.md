@@ -178,13 +178,34 @@ Reason: every stock ranked over the same window = fair comparison. Also handles 
 Limitation: slightly favours long-established stocks.
 Status: DECISION
 
+**22 Dec | GitHub push**
+Repo: github.com/shivansh1000/SP500-Momentum-Backtest (public). Branch renamed master -> main. data/ not uploaded (checked on GitHub).
+Status: DONE
+
+**22 Dec | 12-1 signal built (05_signal.py)**
+Prediction: grid ~264 months x 996 stocks; first signal Dec 2004
+Result: grid 264 x 996 (pivot: rows = Year-Month, columns = PERMNO, values = MthRet). Signal = compounded returns over the 11 months before t, skipping t (growth = returns + 1 -> rolling(11) product -> shift(1) -> minus 1). First signal Dec 2004 (holds Jan 2005, start of in-sample). Missing month in window -> NaN (missing-return rule applied automatically).
+Check: Dec 2004 signal: Sun (10078) +24.2%, Oracle (10104) -3.7%, MSFT (10107) +9.3%.
+Status: PASS (hand check of one value still to do, 23 Dec)
+Implication: signal row t and holding-return row t+1 are always one month apart -> no look-ahead by construction.
+
+**22 Dec | Bugs hit (learning notes)**
+- Read tracebacks from the bottom: last line = the error, the line naming your file = where.
+- KeyError = "no column with that name". pivot wants column NAMES ('Year-Month'), not column data (df['Year-Month']).
+- pivot vs pivot_table: pivot errors on duplicates (loud = good); pivot_table silently averages them.
+- Don't overwrite data you still need: growth = df_new + 1, keep df_new.
+- rolling / shift work on row positions, not dates: rows must be in date order with no gaps.
+- Delimiter = character separating values in a text file (comma in CSV).
+- Online snippets can be wrong (import pandas without "as pd").
+
 ---
 
 ## Open actions
 - [x] Prices decision + pull monthly returns
 - [x] Collapse to stints; .gitignore; first commit
-- [ ] Push repo to GitHub (create repo, rename master -> main)
+- [x] Push repo to GitHub (22 Dec)
 - [x] Decide dual-class + missing-return rules (22 Dec)
-- [ ] Tue 22: 12-1 signal
+- [x] Tue 22: 12-1 signal
+- [ ] Wed 23: hand-check one signal value, then backtest engine
 - [ ] Add missing sections to spec (data section now = CRSP)
 

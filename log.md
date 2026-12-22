@@ -142,8 +142,8 @@ First commit: f1ef7fb, 9 files ("Data pipeline: CRSP membership, monthly returns
 Not yet pushed to GitHub.
 
 **OPEN QUESTIONS (for signal day)**
-- Dual share classes (e.g. GOOGL/GOOG): one company could enter the top decile twice.
-- MthRetFlg values GP / MP / NS / NT: missing or unreliable returns. Rule needed for stocks with gaps in the 12-1 window.
+- Dual share classes (e.g. GOOGL/GOOG): one company could enter the top decile twice. -> RESOLVED 22 Dec (keep both).
+- MthRetFlg values GP / MP / NS / NT: missing or unreliable returns. Rule needed for stocks with gaps in the 12-1 window. -> RESOLVED 22 Dec (exclude if any missing return in window).
 - Date matching: returns use month-end trading days; match membership and returns on year + month, not exact date.
 - Column names differ: PERMNO (returns) vs permno (membership).
 
@@ -160,12 +160,31 @@ Not yet pushed to GitHub.
 - .copy() after cutting a table out of a bigger one avoids the "copy of a slice" warning.
 - Make code prove its result: e.g. 190,448 - 711 - 189,737 = 0.
 
+## 20-21 Dec 2026
+No sessions. 20 Dec: Brevan Howard assessments. 21 Dec: family trip (night block planned, didn't happen).
+Lesson: night sessions keep slipping; project sessions moved to daytime only from 22 Dec.
+
+## 22 Dec 2026: rules + GitHub push + 12-1 signal
+
+**22 Dec | DECISION: Dual share classes**
+Decision: Keep both share classes as separate stocks (one PERMNO each), in both portfolio and benchmark.
+Reason: matches index definition; same treatment as EW benchmark; no extra rule (fewer tunable choices); only ~3-5 dual-class companies out of ~500, so effect is tiny.
+Limitation: a company can be double-weighted if both classes enter the top decile. Can check frequency later via PERMCO.
+Status: DECISION
+
+**22 Dec | DECISION: Missing returns in signal window**
+Decision: A stock is ranked in month t only if it has a valid return for every month in its signal window. Any missing return -> excluded that month.
+Reason: every stock ranked over the same window = fair comparison. Also handles flags NS/MP/GP automatically.
+Limitation: slightly favours long-established stocks.
+Status: DECISION
+
 ---
 
 ## Open actions
 - [x] Prices decision + pull monthly returns
 - [x] Collapse to stints; .gitignore; first commit
 - [ ] Push repo to GitHub (create repo, rename master -> main)
-- [ ] Sun 20: 12-1 signal (decide dual-class + missing-return rules first)
+- [x] Decide dual-class + missing-return rules (22 Dec)
+- [ ] Tue 22: 12-1 signal
 - [ ] Add missing sections to spec (data section now = CRSP)
 

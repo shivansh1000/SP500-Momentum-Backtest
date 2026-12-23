@@ -10,4 +10,5 @@ df_new = pd.pivot(df, index='Year-Month', columns='PERMNO', values='MthRet')
 
 growth = df_new+1
 signal = growth.rolling(11).apply(np.prod, raw=True).shift(1) - 1
+signal.to_csv('data/signal_grid.csv')
 print(signal.iloc[9:13, :3])

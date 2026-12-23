@@ -198,6 +198,37 @@ Implication: signal row t and holding-return row t+1 are always one month apart 
 - Delimiter = character separating values in a text file (comma in CSV).
 - Online snippets can be wrong (import pandas without "as pd").
 
+## 24 Dec 2026 (00:58-02:05): 23 Dec work done at night (couldn't sleep)
+
+**24 Dec | Hand check: signal (06_handcheck.py)**
+Prediction: Sun (10078) Dec 2004 signal = compounded Jan-Nov 2004 returns = 0.241611; 11 rows
+Result: 11 rows; computed directly from raw returns = 0.241611 = grid value.
+Status: PASS. No look-ahead: rolling(11) + shift(1) logic confirmed.
+
+**24 Dec | Member grid (07_member_grid.py)**
+Method: membership at each month-end (last trading day of month, via groupby + transform('max')), pivot -> True/False with .notna().
+Result: 132,557 stock-months (~502/month). Grid 264 x 975. Lehman: 2008-08 True, 2008-09 False (removed 16 Sept).
+21 PERMNOs never members at a month-end: all 1-4 day stints = spin-offs added on spin-off day and removed within days (YUMC, AA, VSM, REZI, NVT, KTB, FTRE, PHIN, KLG, ...). Correctly excluded (never buyable at formation).
+Saved: data/member_grid.csv. To reindex to 996 columns (all False) in backtest for alignment.
+Status: PASS
+
+**24 Dec | DECISION: Benchmark universe**
+Decision: Benchmark = equal-weighted average next-month return of the same eligible pool as the strategy (member at month-end AND valid signal).
+Reason: isolates the momentum selection; only difference between portfolio and benchmark is picking the top 10%.
+Status: DECISION
+
+**24 Dec | Bugs hit (learning notes)**
+- & runs before == and <=: wrap each condition in ( ) when combining with &.
+- a <= column <= b doesn't work on pandas columns: split into two conditions.
+- Round for presentation, never for verification.
+- groupby + transform('max'): answer per group, written back onto every row (same length as table). Plain .max() gives one row per group.
+- A table made from another (grouped = df[...]) is separate: adding a column to df doesn't add it to grouped. Code runs top to bottom.
+- pivot(...).notna() = True/False grid in one step (no fillna warning).
+- Sets: unique items; A - B = items in A not in B. .isin(list) = "is one of" mask.
+- Yellow squiggle in VS Code = problem before running (e.g. name not defined).
+
+**Next (24 Dec, 10:00): backtest part A (load + align 3 grids; save returns_grid.csv from 05_signal.py), then one month by hand, then loop.**
+
 ---
 
 ## Open actions
@@ -206,6 +237,8 @@ Implication: signal row t and holding-return row t+1 are always one month apart 
 - [x] Push repo to GitHub (22 Dec)
 - [x] Decide dual-class + missing-return rules (22 Dec)
 - [x] Tue 22: 12-1 signal
-- [ ] Wed 23: hand-check one signal value, then backtest engine
+- [x] Hand-check one signal value (24 Dec)
+- [x] Member grid (24 Dec)
+- [ ] Backtest engine: load + align grids, one month by hand, loop
 - [ ] Add missing sections to spec (data section now = CRSP)
 

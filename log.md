@@ -229,6 +229,36 @@ Status: DECISION
 
 **Next (24 Dec, 10:00): backtest part A (load + align 3 grids; save returns_grid.csv from 05_signal.py), then one month by hand, then loop.**
 
+## 25 Dec 2026: backtest engine
+
+**25 Dec | Backtest part A: load + align (08_backtest.py)**
+Saved returns grid from 05_signal.py -> data/returns_grid.csv. Loaded signal, member, returns grids with index_col=0 (months as row labels). member reindexed to signal's 996 columns (21 spin-offs = all False).
+Result: all three grids 264 x 996.
+Status: PASS
+
+**25 Dec | Backtest part B: one month by hand (Dec 2004 -> Jan 2005)**
+Prediction: eligible a bit under 500; top decile ~50
+Result: 497 eligible; cutoff (90th percentile) = +41.9% 11-month return; 50 stocks in top decile. Jan 2005: portfolio -1.83%, benchmark -2.91% (+1.1 pp; one month = noise).
+Status: PASS
+
+**25 Dec | MILESTONE: gross in-sample backtest runs (1 day late)**
+Method: loop over formation months 2004-12 to 2016-11. Each month: eligible = member at month-end AND valid signal; top decile = scores >= 90th percentile (~50 stocks); portfolio = equal-weight mean of next-month returns; benchmark = equal-weight mean of all eligible.
+Result: 144 months (Jan 2005 - Dec 2016). First row matches hand calculation (2005-01: -0.0183 vs -0.0291).
+OOS (2017+) not computed. Saved data/bt_insample.csv.
+Status: PASS
+Open: next-month returns that are NaN are skipped by .mean() (implicit assumption); check how often this happens.
+
+**25 Dec | Bugs hit (learning notes)**
+- index_col=0 is an option for read_csv: use the first column as row labels.
+- reindex(columns=..., fill_value=False): force a grid to have exactly these columns; new ones filled.
+- .sum / .min without () = the method itself, not the result.
+- [x] wraps x in a list (one item); list(x) converts x into a list of its items.
+- quantile(0.9) = value that 90% of the data sits below.
+- .index after filtering = the labels (PERMNOs) of the rows that passed.
+- Loop: write the routine once; for i in range(...) repeats it; indented lines repeat, unindented lines after run once.
+- results.append({...}) adds one row (a dictionary) per round; pd.DataFrame(results) turns the list into a table.
+- Load data once, outside the loop.
+
 ---
 
 ## Open actions
@@ -239,6 +269,7 @@ Status: DECISION
 - [x] Tue 22: 12-1 signal
 - [x] Hand-check one signal value (24 Dec)
 - [x] Member grid (24 Dec)
-- [ ] Backtest engine: load + align grids, one month by hand, loop
+- [x] Backtest engine: load + align grids, one month by hand, loop (25 Dec)
+- [ ] In-sample results: CAGR, vol, Sharpe, max drawdown, hit rate, turnover + compare to published momentum
 - [ ] Add missing sections to spec (data section now = CRSP)
 
